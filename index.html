@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#ffffff">
+<meta name="description" content="Convierte cualquier imagen en un stencil listo para cortar o imprimir">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="favicon-48.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Stencil">
+<title>Creador de Stencil</title>
+<style>
+:root{--bg:#fff;--soft:#f1f6ff;--line:#d6e2f3;--ink:#12315c;--muted:#5b7394;--red:#dc2626;--red2:#b91c1c;--blue:#1d4ed8;--blue2:#1e40af;color-scheme:light}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);-webkit-tap-highlight-color:transparent}
+header{display:flex;align-items:center;gap:12px;padding:12px 16px;border-bottom:3px solid var(--red);background:#fff;position:sticky;top:0;z-index:20}
+header img{width:40px;height:40px;border-radius:10px}
+header h1{font-size:19px;margin:0;line-height:1.1}
+header p{margin:0;font-size:12.5px;color:var(--muted)}
+.sp{flex:1}
+main{max-width:1100px;margin:0 auto;padding:16px}
+.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px;box-shadow:0 2px 10px rgba(29,78,216,.06)}
+button,.btn{font:inherit;font-weight:700;border:0;border-radius:12px;padding:12px 16px;min-height:46px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-align:center}
+.red{background:var(--red);color:#fff}.red:active{background:var(--red2)}
+.blue{background:var(--blue);color:#fff}.blue:active{background:var(--blue2)}
+.out{background:#fff;color:var(--blue);border:2px solid var(--blue)}
+.pill{background:var(--soft);color:var(--blue);border:1px solid var(--line);padding:8px 12px;min-height:38px;border-radius:999px;font-size:14px}
+#intro h2{margin:2px 0 6px;font-size:24px}
+#intro p{margin:0 0 14px;color:var(--muted)}
+.steps{display:grid;gap:10px;margin:0 0 18px;padding:0;list-style:none;counter-reset:s}
+.steps li{counter-increment:s;display:flex;gap:10px;align-items:flex-start}
+.steps li:before{content:counter(s);flex:none;width:26px;height:26px;border-radius:50%;background:var(--red);color:#fff;font-weight:800;display:grid;place-items:center;font-size:14px}
+.drop{display:block;border:3px dashed var(--blue);background:var(--soft);border-radius:18px;padding:34px 16px;text-align:center;cursor:pointer;color:var(--blue);font-weight:800;font-size:18px}
+.drop.over{background:#e0ecff;border-color:var(--red)}
+.drop small{display:block;color:var(--muted);font-weight:500;font-size:13.5px;margin-top:6px}
+.hide{display:none!important}
+input[type=file]{display:none}
+.views{display:grid;gap:14px;grid-template-columns:1fr}
+.box{position:relative;background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px}
+.box h3{margin:0 0 8px;font-size:14px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+canvas{display:block;width:100%;height:auto;max-height:70vh;object-fit:contain;background:#fff;border-radius:8px}
+.views[data-view=stencil] #boxOrig{display:none}
+.views[data-view=orig] #boxStencil{display:none}
+.tabs{display:flex;gap:8px;margin:12px 0}
+.tabs .pill.on{background:var(--blue);color:#fff;border-color:var(--blue)}
+.busy{position:absolute;inset:0;background:rgba(255,255,255,.82);display:none;align-items:center;justify-content:center;font-weight:800;color:var(--blue);border-radius:14px;z-index:2}
+.busy.on{display:flex}
+.info{font-size:13px;color:var(--muted);margin:10px 2px}
+.bar{position:sticky;bottom:0;background:#fff;border-top:1px solid var(--line);margin:14px -16px -16px;padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px));display:flex;gap:10px;flex-wrap:wrap;border-radius:0 0 16px 16px}
+.bar .red{flex:2 1 170px}.bar .blue{flex:1 1 120px}.bar .out{flex:1 1 100px}
+details{margin-top:14px;border:1px solid var(--line);border-radius:14px;background:var(--soft)}
+summary{padding:14px 16px;font-weight:800;color:var(--blue);cursor:pointer;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary:after{content:"▾";float:right}
+details[open] summary:after{content:"▴"}
+.ctrls{padding:2px 16px 16px;display:grid;gap:14px}
+.row label{display:flex;justify-content:space-between;font-weight:700;font-size:14.5px;margin-bottom:4px}
+.row label span{color:var(--red);font-variant-numeric:tabular-nums}
+.row small{display:block;color:var(--muted);font-size:12.5px;margin-top:2px}
+input[type=range]{width:100%;accent-color:var(--red);height:32px}
+select{width:100%;font:inherit;padding:11px;border-radius:10px;border:1px solid var(--line);background:#fff;color:var(--ink)}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{display:flex;align-items:center;gap:7px;padding:8px 12px;border:2px solid var(--line);border-radius:999px;background:#fff;font-weight:700;font-size:14px;cursor:pointer}
+.chip i{width:18px;height:18px;border-radius:50%;display:block;border:1px solid rgba(0,0,0,.15)}
+.chip.on{border-color:var(--blue);background:var(--soft)}
+.tg{display:flex;align-items:center;gap:10px;font-weight:700}
+.tg input{width:22px;height:22px;accent-color:var(--red)}
+.tips{margin:14px 0 0;padding-left:20px;color:var(--muted);font-size:14px}
+#toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--blue);color:#fff;padding:10px 16px;border-radius:999px;font-weight:700;font-size:14px;opacity:0;pointer-events:none;transition:opacity .25s;z-index:50;max-width:90vw;text-align:center}
+#toast.on{opacity:1}
+footer{text-align:center;color:var(--muted);font-size:12.5px;padding:18px 16px 30px}
+@media(min-width:900px){
+ .views{grid-template-columns:1fr 1fr}
+ .views #boxOrig,.views #boxStencil{display:block!important}
+ .tabs{display:none}
+ #intro{display:grid;grid-template-columns:1.1fr 1fr;gap:28px;align-items:center}
+ .bar{position:static;border-top:0;margin:14px 0 0;padding:0}
+}
+@media print{
+ header,footer,.tabs,.bar,details,.info,.noprint,#toast,#intro{display:none!important}
+ #boxOrig{display:none!important}
+ #boxStencil{display:block!important;border:0;padding:0}
+ #boxStencil h3{display:none}
+ .card{border:0;box-shadow:none;padding:0}
+ .views{display:block}
+ canvas{max-height:none}
+}
+</style>
+</head>
+<body>
+<header>
+ <img src="icon-192.png" alt="">
+ <div><h1>Creador de Stencil</h1><p>Imagen → plantilla para cortar</p></div>
+ <div class="sp"></div>
+ <button id="btnInstalar" class="pill hide">⬇ Instalar app</button>
+</header>
+<main>
+ <section id="intro" class="card">
+  <div>
+   <h2>Convierte tu imagen en un stencil</h2>
+   <p>Sube una foto o dibujo y la app lo convierte en una plantilla con puentes, para que las partes sueltas no se caigan al cortar.</p>
+   <ol class="steps">
+    <li><div><b>Sube una imagen.</b> Funciona mejor con siluetas, dibujos y logos con buen contraste.</div></li>
+    <li><div><b>Revisa el resultado.</b> Si no te gusta, pulsa <b>Volver a generar</b> para probar otra variante.</div></li>
+    <li><div><b>Descarga o imprime</b> el stencil y recórtalo.</div></li>
+   </ol>
+  </div>
+  <label class="drop" id="drop" for="file">📷 Subir imagen<small>Toca aquí, o arrastra una imagen. Puedes usar la cámara.</small></label>
+ </section>
+
+ <section id="work" class="card hide">
+  <div class="tabs">
+   <button class="pill on" data-v="stencil">Stencil</button>
+   <button class="pill" data-v="orig">Original</button>
+  </div>
+  <div class="views" id="views" data-view="stencil">
+   <div class="box" id="boxStencil"><h3>Stencil</h3><canvas id="cStencil" width="10" height="10"></canvas><div class="busy" id="busy">Generando…</div></div>
+   <div class="box" id="boxOrig"><h3>Original</h3><canvas id="cOrig" width="10" height="10"></canvas></div>
+  </div>
+  <p class="info" id="info"></p>
+
+  <details id="adv">
+   <summary>Ajustes finos</summary>
+   <div class="ctrls">
+    <div class="row"><label>Método</label>
+     <select id="method"><option value="global">Global (siluetas y dibujos)</option><option value="adaptive">Adaptativo (fotos con sombras)</option><option value="contour">Contorno (solo líneas)</option></select></div>
+    <div class="row"><label>Cantidad de corte <span id="vThr"></span></label><input type="range" id="thr" min="-60" max="60" step="1"><small>Súbelo para cortar más zonas oscuras; bájalo para cortar menos.</small></div>
+    <div class="row"><label>Suavizado <span id="vBlur"></span></label><input type="range" id="blur" min="0" max="6" step="1"><small>Más suavizado = formas más simples y redondeadas.</small></div>
+    <div class="row"><label>Quitar manchas pequeñas <span id="vMin"></span></label><input type="range" id="min" min="0" max="400" step="5"></div>
+    <div class="row"><label>Grosor de los puentes <span id="vBr"></span></label><input type="range" id="bridge" min="1" max="14" step="1"><small>Los puentes sujetan las partes sueltas del stencil.</small></div>
+    <div class="row"><label>Marco <span id="vFr"></span></label><input type="range" id="frame" min="0" max="12" step="1"></div>
+    <label class="tg"><input type="checkbox" id="invert"> Invertir (cortar lo claro en vez de lo oscuro)</label>
+    <div class="row"><label>Color del corte</label>
+     <div class="chips" id="colors">
+      <div class="chip on" data-c="#dc2626"><i style="background:#dc2626"></i>Rojo</div>
+      <div class="chip" data-c="#1d4ed8"><i style="background:#1d4ed8"></i>Azul</div>
+      <div class="chip" data-c="#111111"><i style="background:#111"></i>Negro (impresión)</div>
+     </div></div>
+   </div>
+  </details>
+
+  <ul class="tips">
+   <li>Si queda mal: pulsa <b>Volver a generar</b>, prueba <b>Invertir</b> o cambia el método.</li>
+   <li>Las fotos con fondo complicado salen mejor si primero recortas el sujeto.</li>
+  </ul>
+
+  <div class="bar">
+   <button class="red" id="btnRegen">↻ Volver a generar</button>
+   <button class="blue" id="btnPng">⬇ Descargar PNG</button>
+   <button class="out" id="btnPrint">🖨 Imprimir</button>
+   <label class="btn out" for="file">Cambiar imagen</label>
+  </div>
+ </section>
+</main>
+<footer>Todo se procesa en tu dispositivo · las imágenes no se suben a ningún servidor</footer>
+<input type="file" id="file" accept="image/*">
+<div id="toast"></div>
+
+<script>
+// ==CORE START==
+// Funciones puras: reciben arreglos y devuelven arreglos.
+function boxBlur(src,W,H,r){
+  if(r<1)return src;
+  const tmp=new Float32Array(W*H),out=new Float32Array(W*H),n=2*r+1;
+  for(let y=0;y<H;y++){
+    const o=y*W;let sum=0;
+    for(let k=-r;k<=r;k++)sum+=src[o+Math.min(W-1,Math.max(0,k))];
+    for(let x=0;x<W;x++){
+      tmp[o+x]=sum/n;
+      sum+=src[o+Math.min(W-1,x+r+1)]-src[o+Math.max(0,x-r)];
+    }
+  }
+  for(let x=0;x<W;x++){
+    let sum=0;
+    for(let k=-r;k<=r;k++)sum+=tmp[Math.min(H-1,Math.max(0,k))*W+x];
+    for(let y=0;y<H;y++){
+      out[y*W+x]=sum/n;
+      sum+=tmp[Math.min(H-1,y+r+1)*W+x]-tmp[Math.max(0,y-r)*W+x];
+    }
+  }
+  return out;
+}
+function otsu(arr){
+  const hist=new Float64Array(256);
+  for(let i=0;i<arr.length;i++){hist[Math.max(0,Math.min(255,arr[i]|0))]++}
+  const total=arr.length;let sum=0;for(let i=0;i<256;i++)sum+=i*hist[i];
+  let sB=0,wB=0,best=0,thr=128;
+  for(let t=0;t<256;t++){
+    wB+=hist[t];if(!wB)continue;const wF=total-wB;if(!wF)break;
+    sB+=t*hist[t];const mB=sB/wB,mF=(sum-sB)/wF,v=wB*wF*(mB-mF)*(mB-mF);
+    if(v>best){best=v;thr=t}
+  }
+  return thr;
+}
+function sobelMag(g,W,H){
+  const m=new Float32Array(W*H);
+  for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){
+    const i=y*W+x;
+    const a=g[i-W-1],b=g[i-W],c=g[i-W+1],d=g[i-1],f=g[i+1],h=g[i+W-1],j=g[i+W],k=g[i+W+1];
+    m[i]=Math.abs(-a+c-2*d+2*f-h+k)+Math.abs(-a-2*b-c+h+2*j+k);
+  }
+  return m;
+}
+function dilate(mask,W,H){
+  const out=new Uint8Array(mask);
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+    const i=y*W+x;if(!mask[i])continue;
+    for(let dy=-1;dy<=1;dy++){const yy=y+dy;if(yy<0||yy>=H)continue;
+      for(let dx=-1;dx<=1;dx++){const xx=x+dx;if(xx<0||xx>=W)continue;out[yy*W+xx]=1}}
+  }
+  return out;
+}
+function labelMask(mask,W,H,val){
+  const N=W*H,lab=new Int32Array(N),stack=new Int32Array(N),area=[0];let count=0;
+  for(let i=0;i<N;i++){
+    if(mask[i]!==val||lab[i])continue;
+    count++;let sp=0,a=0;stack[sp++]=i;lab[i]=count;
+    while(sp){
+      const p=stack[--sp];a++;const x=p%W;let q;
+      if(x>0){q=p-1;if(mask[q]===val&&!lab[q]){lab[q]=count;stack[sp++]=q}}
+      if(x<W-1){q=p+1;if(mask[q]===val&&!lab[q]){lab[q]=count;stack[sp++]=q}}
+      if(p>=W){q=p-W;if(mask[q]===val&&!lab[q]){lab[q]=count;stack[sp++]=q}}
+      if(p<N-W){q=p+W;if(mask[q]===val&&!lab[q]){lab[q]=count;stack[sp++]=q}}
+    }
+    area.push(a);
+  }
+  return {lab,area,count};
+}
+// cut: 1 = zona cortada, 0 = material
+function removeSmall(cut,W,H,minA){
+  if(minA<=0)return;
+  const N=W*H;
+  let L=labelMask(cut,W,H,0);
+  if(L.count>1){
+    let main=1;for(let k=2;k<=L.count;k++)if(L.area[k]>L.area[main])main=k;
+    for(let i=0;i<N;i++){const l=L.lab[i];if(l&&l!==main&&L.area[l]<minA)cut[i]=1}
+  }
+  L=labelMask(cut,W,H,1);
+  for(let i=0;i<N;i++){const l=L.lab[i];if(l&&L.area[l]<minA)cut[i]=0}
+}
+function drawBridge(cut,W,H,a,b,r){
+  const x0=a%W,y0=(a/W)|0,x1=b%W,y1=(b/W)|0;
+  const steps=Math.max(Math.abs(x1-x0),Math.abs(y1-y0),1);
+  for(let s=0;s<=steps;s++){
+    const x=Math.round(x0+(x1-x0)*s/steps),y=Math.round(y0+(y1-y0)*s/steps);
+    for(let dy=-r;dy<=r;dy++){const yy=y+dy;if(yy<0||yy>=H)continue;
+      for(let dx=-r;dx<=r;dx++){const xx=x+dx;if(xx<0||xx>=W)continue;
+        if(dx*dx+dy*dy<=r*r+r)cut[yy*W+xx]=0}}
+  }
+}
+function addBridges(cut,W,H,width){
+  const N=W*H,r=Math.max(0,Math.round((width-1)/2));
+  const stamp=new Int32Array(N),origin=new Int32Array(N),queue=new Int32Array(N);
+  let sid=0,total=0,remaining=0;
+  for(let pass=0;pass<8;pass++){
+    const L=labelMask(cut,W,H,0),lab=L.lab;
+    remaining=Math.max(0,L.count-1);
+    if(L.count<=1)break;
+    let main=1;for(let k=2;k<=L.count;k++)if(L.area[k]>L.area[main])main=k;
+    const start=new Int32Array(L.count+2);
+    for(let i=0;i<N;i++)if(lab[i])start[lab[i]+1]++;
+    for(let k=1;k<=L.count+1;k++)start[k]+=start[k-1];
+    const fill=start.slice(),order=new Int32Array(start[L.count+1]);
+    for(let i=0;i<N;i++){const l=lab[i];if(l)order[fill[l]++]=i}
+    const pairs=new Set(),lines=[];
+    for(let k=1;k<=L.count;k++){
+      if(k===main)continue;
+      sid++;let qh=0,qt=0,hit=-1,src=-1;
+      for(let t=start[k];t<start[k+1];t++){const p=order[t];stamp[p]=sid;origin[p]=p;queue[qt++]=p}
+      outer:while(qh<qt){
+        const p=queue[qh++],x=p%W;
+        for(let d=0;d<4;d++){
+          let q;
+          if(d===0){if(x===0)continue;q=p-1}
+          else if(d===1){if(x===W-1)continue;q=p+1}
+          else if(d===2){if(p<W)continue;q=p-W}
+          else{if(p>=N-W)continue;q=p+W}
+          if(stamp[q]===sid)continue;
+          const lq=lab[q];
+          if(lq!==0&&lq!==k){hit=q;src=origin[p];break outer}
+          stamp[q]=sid;origin[q]=origin[p];queue[qt++]=q;
+        }
+      }
+      if(hit>=0){
+        const lh=lab[hit],key=Math.min(k,lh)*(L.count+1)+Math.max(k,lh);
+        if(!pairs.has(key)){pairs.add(key);lines.push([src,hit])}
+      }
+    }
+    if(!lines.length)break;
+    for(const [a,b] of lines)drawBridge(cut,W,H,a,b,r);
+    total+=lines.length;
+  }
+  const F=labelMask(cut,W,H,0);
+  return {bridges:total,remaining:Math.max(0,F.count-1)};
+}
+// gray: Float32Array 0..255 · P: {method,thr,blur,min,bridge,frame,invert}
+function buildStencil(gray,W,H,P){
+  const N=W*H;
+  let gb=gray;
+  if(P.blur>0)gb=boxBlur(boxBlur(gray,W,H,P.blur),W,H,P.blur);
+  const T=otsu(gb),cut=new Uint8Array(N);
+  if(P.method==='global'){
+    const t=T+P.thr;
+    for(let i=0;i<N;i++)cut[i]=gb[i]<t?1:0;
+  }else if(P.method==='adaptive'){
+    const R=Math.max(6,Math.round(Math.min(W,H)/10));
+    const loc=boxBlur(boxBlur(gb,W,H,R),W,H,R),C=10-P.thr*0.25,tt=T+P.thr*0.5;
+    for(let i=0;i<N;i++)cut[i]=((gb[i]<loc[i]-C&&gb[i]<tt+30)||gb[i]<tt-40)?1:0;
+  }else{
+    const m=sobelMag(gb,W,H);let mx=0;for(let i=0;i<N;i++)if(m[i]>mx)mx=m[i];
+    const hist=new Float64Array(256);
+    if(mx>0)for(let i=0;i<N;i++)hist[Math.min(255,(m[i]/mx*255)|0)]++;
+    const keep=Math.min(0.35,Math.max(0.03,0.12+P.thr*0.002))*N;
+    let acc=0,tb=255;for(let b=255;b>=0;b--){acc+=hist[b];if(acc>=keep){tb=b;break}}
+    const e=new Uint8Array(N);
+    for(let i=0;i<N;i++)e[i]=(mx>0&&(m[i]/mx*255)>=tb&&tb>0)?1:0;
+    cut.set(dilate(e,W,H));
+  }
+  if(P.invert)for(let i=0;i<N;i++)cut[i]=1-cut[i];
+  const mg=Math.round(Math.min(W,H)*P.frame/100);
+  if(mg>0)for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(x<mg||x>=W-mg||y<mg||y>=H-mg)cut[y*W+x]=0;
+  removeSmall(cut,W,H,P.min);
+  const st=addBridges(cut,W,H,P.bridge);
+  return {cut,stats:st};
+}
+// ==CORE END==
+
+// ===== Interfaz =====
+const $=id=>document.getElementById(id);
+const VARIANTS=[
+ {n:'Equilibrado',method:'global',thr:0,blur:1,min:40,bridge:5},
+ {n:'Más detalle',method:'adaptive',thr:10,blur:1,min:15,bridge:4},
+ {n:'Más simple',method:'global',thr:-10,blur:3,min:150,bridge:7},
+ {n:'Más oscuro',method:'global',thr:28,blur:2,min:50,bridge:6},
+ {n:'Contorno',method:'contour',thr:0,blur:1,min:25,bridge:4},
+ {n:'Suave',method:'adaptive',thr:-5,blur:3,min:90,bridge:6}
+];
+const MAXSIDE=1000,MINSIDE=640;
+const S={W:0,H:0,gray:null,cut:null,variant:0,color:'#dc2626',stats:null,ms:0,timer:null};
+let toastT;
+function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove('on'),2600)}
+
+function loadFile(file){
+  if(!file)return;
+  if(!/^image\//.test(file.type)){toast('Elige un archivo de imagen');return}
+  const url=URL.createObjectURL(file),img=new Image();
+  img.onload=()=>{URL.revokeObjectURL(url);setupImage(img)};
+  img.onerror=()=>{URL.revokeObjectURL(url);toast('No pude abrir esa imagen. Prueba con JPG o PNG.')};
+  img.src=url;
+}
+function setupImage(img){
+  const w=img.naturalWidth,h=img.naturalHeight,long=Math.max(w,h);
+  const sc=long>MAXSIDE?MAXSIDE/long:(long<MINSIDE?MINSIDE/long:1);
+  const W=Math.max(8,Math.round(w*sc)),H=Math.max(8,Math.round(h*sc));
+  const c=$('cOrig');c.width=W;c.height=H;
+  const x=c.getContext('2d',{willReadFrequently:true});
+  x.fillStyle='#fff';x.fillRect(0,0,W,H);x.imageSmoothingQuality='high';x.drawImage(img,0,0,W,H);
+  const d=x.getImageData(0,0,W,H).data,g=new Float32Array(W*H);
+  for(let i=0,j=0;i<g.length;i++,j+=4)g[i]=0.299*d[j]+0.587*d[j+1]+0.114*d[j+2];
+  const hist=new Float64Array(256);for(let i=0;i<g.length;i++)hist[g[i]|0]++;
+  let acc=0,lo=0,hi=255;
+  for(let b=0;b<256;b++){acc+=hist[b];if(acc>=g.length*0.01){lo=b;break}}
+  acc=0;for(let b=255;b>=0;b--){acc+=hist[b];if(acc>=g.length*0.01){hi=b;break}}
+  if(hi-lo>=30)for(let i=0;i<g.length;i++)g[i]=Math.max(0,Math.min(255,(g[i]-lo)*255/(hi-lo)));
+  S.W=W;S.H=H;S.gray=g;
+  $('invert').checked=false;
+  $('intro').classList.add('hide');$('work').classList.remove('hide');
+  S.variant=0;applyPreset(0,false);
+  generate();
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+function setVal(id,v){$(id).value=v;showVals()}
+function showVals(){
+  $('vThr').textContent=$('thr').value;$('vBlur').textContent=$('blur').value;
+  $('vMin').textContent=$('min').value;$('vBr').textContent=$('bridge').value+' px';$('vFr').textContent=$('frame').value+' %';
+}
+function applyPreset(i,jitter){
+  const v=VARIANTS[i];
+  setVal('method',v.method);
+  setVal('thr',Math.max(-60,Math.min(60,v.thr+(jitter?Math.round((Math.random()-0.5)*14):0))));
+  setVal('blur',v.blur);setVal('min',v.min);setVal('bridge',v.bridge);
+  if(!jitter)setVal('frame',4);
+}
+function params(){return{method:$('method').value,thr:+$('thr').value,blur:+$('blur').value,min:+$('min').value,bridge:+$('bridge').value,frame:+$('frame').value,invert:$('invert').checked}}
+
+function generate(){
+  if(!S.gray)return;
+  $('busy').classList.add('on');
+  setTimeout(()=>{
+    try{
+      const t0=performance.now(),r=buildStencil(S.gray,S.W,S.H,params());
+      S.cut=r.cut;S.stats=r.stats;S.ms=performance.now()-t0;render();updateInfo();
+    }catch(e){toast('Ocurrió un error al generar. Prueba con otra imagen.');console.error(e)}
+    $('busy').classList.remove('on');
+  },40);
+}
+function hexRGB(h){return[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)]}
+function render(){
+  if(!S.cut)return;
+  const c=$('cStencil');c.width=S.W;c.height=S.H;
+  const x=c.getContext('2d'),im=x.createImageData(S.W,S.H),d=im.data,[r,g,b]=hexRGB(S.color);
+  for(let i=0,j=0;i<S.cut.length;i++,j+=4){
+    if(S.cut[i]){d[j]=r;d[j+1]=g;d[j+2]=b}else{d[j]=d[j+1]=d[j+2]=255}
+    d[j+3]=255;
+  }
+  x.putImageData(im,0,0);
+}
+function updateInfo(){
+  const v=VARIANTS[S.variant],p=params();
+  const nm=p.method==='global'?'Global':p.method==='adaptive'?'Adaptativo':'Contorno';
+  let t=`Variante ${S.variant+1}/${VARIANTS.length} (${v.n}) · ${nm} · ${S.stats.bridges} puente${S.stats.bridges===1?'':'s'} · ${S.W}×${S.H} px · ${(S.ms/1000).toFixed(1)} s`;
+  if(S.stats.remaining>0)t+=` · ⚠ ${S.stats.remaining} parte(s) suelta(s): sube el grosor de puentes o quita manchas`;
+  $('info').textContent=t;
+}
+function schedule(){showVals();clearTimeout(S.timer);S.timer=setTimeout(generate,250)}
+
+$('file').addEventListener('change',e=>{loadFile(e.target.files[0]);e.target.value=''});
+const drop=$('drop');
+['dragenter','dragover'].forEach(ev=>document.addEventListener(ev,e=>{e.preventDefault();drop.classList.add('over')}));
+['dragleave','drop'].forEach(ev=>document.addEventListener(ev,e=>{e.preventDefault();drop.classList.remove('over')}));
+document.addEventListener('drop',e=>{const f=e.dataTransfer&&e.dataTransfer.files[0];if(f)loadFile(f)});
+['method','thr','blur','min','bridge','frame','invert'].forEach(id=>$(id).addEventListener('input',schedule));
+$('btnRegen').onclick=()=>{
+  S.variant=(S.variant+1)%VARIANTS.length;
+  applyPreset(S.variant,true);
+  toast('Probando: '+VARIANTS[S.variant].n);
+  generate();
+  if(matchMedia('(max-width:899px)').matches)setView('stencil');
+};
+$('colors').addEventListener('click',e=>{
+  const c=e.target.closest('.chip');if(!c)return;
+  document.querySelectorAll('.chip').forEach(x=>x.classList.toggle('on',x===c));
+  S.color=c.dataset.c;render();
+});
+function setView(v){
+  $('views').dataset.view=v;
+  document.querySelectorAll('.tabs .pill').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
+}
+document.querySelectorAll('.tabs .pill').forEach(b=>b.onclick=()=>setView(b.dataset.v));
+$('btnPng').onclick=()=>{
+  if(!S.cut)return;
+  $('cStencil').toBlob(b=>{
+    const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='stencil.png';
+    document.body.appendChild(a);a.click();
+    setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);
+    toast('Stencil descargado');
+  },'image/png');
+};
+$('btnPrint').onclick=()=>{if(!S.cut)return;setView('stencil');setTimeout(()=>window.print(),150)};
+
+// Instalación como app
+let evt=null;const bi=$('btnInstalar');
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();evt=e;bi.classList.remove('hide')});
+bi.addEventListener('click',async()=>{if(!evt)return;evt.prompt();await evt.userChoice;evt=null;bi.classList.add('hide')});
+window.addEventListener('appinstalled',()=>bi.classList.add('hide'));
+if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+showVals();
+</script>
+</body>
+</html>
