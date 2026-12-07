@@ -1,17 +1,48 @@
-# Creador de Stencil
+# 🎨 Creador de Stencil — Yamamoto Labs
 
-App web instalable (PWA) que convierte una imagen en un stencil de 1 a 8 colores, con puentes, para cortar o imprimir. Funciona sin internet y todo se procesa en el dispositivo.
+Aplicación web progresiva (PWA) que transforma fotografías, dibujos y logotipos en **plantillas de corte (stencils) listas para imprimir y recortar**. Genera automáticamente **puentes de sujeción** para evitar que las piezas internas ("islas") se desprendan al cortar el material.
 
-Hecho por Yamamoto Labs.
+🔗 **Demo en vivo:** [yamamoto426.github.io/stencil-app](https://yamamoto426.github.io/stencil-app/)
 
-## Publicar en GitHub Pages
-1. Crea un repositorio nuevo, público (ej. `stencil-app`), o usa el que ya tienes.
-2. Sube los 9 archivos a la raíz: Add file → Upload files → Commit changes (reemplaza los anteriores).
-3. Settings → Pages → Deploy from a branch → `main` / `(root)` → Save.
-4. Abre `https://TU-USUARIO.github.io/stencil-app/` y pulsa «⬇ Instalar app».
+---
 
-## Instalar sin la barra del navegador
-Usa «⬇ Instalar app» (o el menú ⋮ → «Instalar aplicación»). No uses «Añadir a pantalla de inicio» como acceso directo, porque ese sí abre una pestaña del navegador. Si ya la tenías instalada, desinstálala y vuelve a instalarla para que tome el icono nuevo.
+## ✨ Características principales
 
-## Actualizar
-Si cambias `index.html`, sube también `sw.js` con un número de versión nuevo en `CACHE`.
+* **Procesamiento 100% local:** Todas las imágenes se procesan directamente en el navegador del usuario; ningún archivo se sube a servidores externos, garantizando privacidad total y máxima velocidad.
+* **Soporte multicapa (1 a 8 colores):** Crea desde stencils clásicos monocromáticos hasta plantillas separadas por capas de color para proyectos complejos.
+* **Tres motores de detección:**
+  * **Global:** Ideal para siluetas, dibujos vectoriales y logotipos de alto contraste.
+  * **Adaptativo:** Optimizado para fotografías con sombras y degradados.
+  * **Contorno:** Extrae únicamente las líneas principales.
+* **Ajustes finos en tiempo real:**
+  * Control de umbral de corte (zonas claras/oscuras).
+  * Suavizado de bordes para simplificar trazos difíciles de cortar.
+  * Eliminación automática de ruido o manchas pequeñas.
+  * Ajuste del grosor de los puentes y marco exterior.
+  * Opción de inversión (cortar zonas claras en lugar de oscuras).
+* **Exportación versátil:** Descarga directa en PNG, paquete ZIP con todas las capas separadas o envío directo a impresión.
+* **Instalable (PWA):** Funciona como aplicación nativa en Android, iOS y escritorio.
+
+---
+
+## 🚀 Cómo usar la aplicación
+
+1. **Sube una imagen:** Arrastra un archivo, selecciónalo desde tu galería o usa la cámara directamente.
+2. **Configura las capas:** Elige entre 1 y 8 colores según el nivel de detalle que necesites.
+3. **Ajusta los parámetros:** Selecciona el método de procesamiento y regula el grosor de los puentes o el suavizado hasta obtener un corte limpio.
+4. **Exporta:** Descarga el archivo PNG, el ZIP por capas o imprime directamente.
+
+---
+
+## 🛠️ Tecnologías utilizadas
+
+* **HTML5 / CSS3** (Diseño responsivo y soporte PWA)
+* **JavaScript (Vanilla)** & **HTML5 Canvas API** (Procesamiento de píxeles y generación de puentes en tiempo real)
+* **JSZip** (Empaquetado de múltiples capas en formato `.zip`)
+* **GitHub Pages** (Despliegue y alojamiento)
+
+---
+
+## 📄 Licencia y autoría
+
+Desarrollado por **Yamamoto Labs**. Todos los derechos reservados.
